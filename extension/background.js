@@ -45,7 +45,7 @@ async function openGarden(data) {
   await chrome.tabs.create({ url: url.href });
 }
 function captureData(message, sourceUrl) {
-  const data = { term: String(message.term || '').trim().slice(0, 200), sentence: String(message.sentence || '').slice(0, 5000), url: sourceUrl || '' };
+  const data = { term: String(message.term || '').trim(), sentence: String(message.sentence || '').slice(0, 5000), url: sourceUrl || '' };
   try {
     if (new URL(sourceUrl).hostname === 'dictionary.cambridge.org' && message.definition) {
       data.definition = String(message.definition).slice(0, 3000);
@@ -56,6 +56,7 @@ function captureData(message, sourceUrl) {
 }
 async function quickSave(data) {
   if (!data.term) return { ok: false, message: 'Hãy bôi đen một từ hoặc cụm từ.' };
+  if (data.term.length > 200) return { ok: false, message: 'Chọn tối đa 200 ký tự mỗi lần. Chưa lưu và không cắt bỏ phần còn lại.' };
   try {
     const config = await settings();
     const result = await api(config, 'save', {
@@ -63,6 +64,13 @@ async function quickSave(data) {
       content: { sentence: data.sentence || '', sourceUrl: data.url || '', definitionSource: data.definition ? 'Cambridge (đối chiếu thủ công)' : 'Chưa có nghĩa', dictionaryUrl: data.definition ? data.url : '', examples: (data.examples || []).map(en => ({ en, vi: '' })) },
     });
     if (result.folderReset) await chrome.storage.local.set({ defaultFolderId: '' });
+    if (result.requiresReview) {
+      await openGarden({ ...data, prepare: '1', folderId: result.folderReset ? '' : config.defaultFolderId || '' });
+      const response = { ok: true, requiresReview: true, message: 'Đã mở form để xem lại dạng gốc và các thẻ được tách; chưa lưu từ nào.', term: data.term };
+      await chrome.storage.local.set({ lastResult: response, failedCapture: null });
+      await chrome.action.setBadgeText({ text: '?' });
+      return response;
+    }
     const response = { ok: true, duplicate: result.duplicate, message: result.message, term: data.term };
     await chrome.storage.local.set({ lastResult: response, failedCapture: null });
     await chrome.action.setBadgeText({ text: result.duplicate ? '·' : '✓' });
@@ -85,7 +93,8 @@ async function showResult(tabId, result) {
   } catch {}
 }
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  const term = (info.selectionText || '').trim().slice(0, 200);
+  const term = (info.selectionText || '').trim();
+  if (term.length > 200) { if (tab?.id) await showResult(tab.id, { ok: false, message: 'Chọn tối đa 200 ký tự mỗi lần. Chưa lưu và không cắt bỏ phần còn lại.' }); return; }
   if (info.menuItemId === 'lookup-word') { if (!cambridgeVisible) return; await chrome.tabs.create({ url: `https://dictionary.cambridge.org/dictionary/english/${encodeURIComponent(term.replace(/\s+/g, '-'))}` }); return; }
   let sentence = '';
   if (tab?.id) {

@@ -46,3 +46,11 @@ Remove-Item Env:DATABASE_URL
 ```
 
 Run the committed migrations against that isolated database before starting the test server. Configure `LOCAL_MODE=true` and `AUTH_URL=http://localhost:3318` in the server process. Do not run the script against a server connected to personal data.
+
+## Free dictionary verification
+
+`scripts/dictionary-smoke.mjs` refuses URLs other than `http://localhost:3321` and databases other than `dictionary_test` at `127.0.0.1:55435`. Start a separate local-mode server with that database, `AUTH_URL=http://localhost:3321`, and a disposable `AUTH_SECRET` of at least 32 characters. Apply committed migrations there first. Set `DATABASE_URL` to that disposable database and `TEST_URL` to the isolated server, then run `node scripts/dictionary-smoke.mjs`. It creates temporary words and a second test user, tests live provider retrieval, manual preservation, concurrent writes, extension capture, export/import, then attempts cleanup. Never use a personal database. Unit fixtures test provider failures, full sense preservation, response limits and cache behavior without network access.
+
+## Capture preparation verification
+
+`node scripts/capture-preparation-smoke.mjs` uses the same guarded disposable `dictionary_test` database at `127.0.0.1:55435` and server URL `http://localhost:3321` as the dictionary smoke script. It verifies no-write previews, atomic multi-card saves, context-sensitive roots, phrase retention and mode overrides, extension review handoff, Unicode cleanup, duplicates, origin/folder ownership, inflected practice and provenance import/export. It creates test entries/user and deletes only disposable test records/sessions. Never use the regular app database. The Next standalone build explicitly traces WordNet dictionary data; exercise the built Docker image so missing runtime data cannot be hidden by development dependencies.

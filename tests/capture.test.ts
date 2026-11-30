@@ -58,3 +58,22 @@ test('worker startup rebuilds menus without Cambridge and retains ordinary captu
   const bg = background(async () => new Response('{}'));
   assert.deepEqual(bg.menus.map(menu => menu.id), ['save-word', 'edit-word']);
 });
+
+test('split/inflected captures open the review form without reporting a completed save', async () => {
+  const bg = background(async () => Response.json({ requiresReview: true, message: 'Xem lại các thẻ; chưa lưu.' }));
+  const result = await bg.message({ type: 'quick-save', term: 'blue car', sentence: 'A blue car passed.' });
+  assert.equal(result.ok, true); assert.equal(bg.opened.length, 1);
+  const opened = bg.opened[0] as { url: string };
+  const params = new URLSearchParams(new URL(opened.url).hash.slice(1));
+  assert.equal(params.get('prepare'), '1');
+  assert.equal(params.get('term'), 'blue car');
+  assert.equal(params.get('sentence'), 'A blue car passed.');
+  assert.equal(params.get('folderId'), 'work');
+});
+
+test('oversized captures are rejected without truncation or API writes', async () => {
+  const bg = background(async () => Response.json({}));
+  const result = await bg.message({ type: 'quick-save', term: 'x'.repeat(201) });
+  assert.equal(result.ok, false); assert.match(result.message, /200/);
+  assert.equal(bg.calls.length, 0); assert.equal(bg.opened.length, 0);
+});

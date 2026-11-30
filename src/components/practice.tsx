@@ -96,12 +96,12 @@ export function DailyPractice({ entries, onCreate, onReviewed }: { entries: Save
   const result = shown?.submittedAt ? shown : null;
   return <section className="review-area daily-practice">
     <div className="review-top"><span className="mini-tag">LUYỆN TẬP HÔM NAY</span><span>{session?.questions.filter(question => question.submittedAt).length || 0}/{session?.questions.length || 0} câu đã xử lý</span></div>
-    <p>Tối đa 10 từ đến hạn · Điền từ tiếng Anh vào câu.</p>
+    <p>Tối đa 10 từ đến hạn · Điền dạng gốc đã lưu của từ/cụm từ, kể cả khi câu dùng dạng quá khứ.</p>
     {error && <div className="notice danger" role="alert">{error} <button className="text-button" disabled={busy} onClick={() => void load()}>Tải lại</button></div>}
     {!session && busy && <p role="status">Đang mở bài luyện…</p>}
     {session && !session.questions.length && <div className="empty-state"><h3>{entries.length ? 'Chưa có câu phù hợp để luyện.' : 'Chưa có từ để luyện.'}</h3><p>{entries.length ? 'Cần từ đến hạn có câu chứa đúng từ hoặc cụm từ đã lưu. Bạn vẫn có thể ôn bằng thẻ lật.' : 'Lưu từ vựng và câu ví dụ trước khi bắt đầu.'}</p><button className="secondary" disabled={busy} onClick={() => void load()}>Kiểm tra lại</button></div>}
     {current && !feedback && <form className="flashcard practice-card" onSubmit={event => { event.preventDefault(); void submit(); }}>
-      <label htmlFor="practice-answer">Điền từ còn thiếu</label><blockquote>{current.prompt}</blockquote>
+      <label htmlFor="practice-answer">Điền dạng gốc của từ/cụm còn thiếu</label><blockquote>{current.prompt}</blockquote>
       <input key={current.id} id="practice-answer" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={200} value={answer} onChange={event => setAnswerInput({ key: answerKey, text: event.target.value })} disabled={busy}/>
       <button className="primary" disabled={busy || !answer.trim()}>Kiểm tra</button>
     </form>}

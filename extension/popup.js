@@ -43,7 +43,7 @@ async function register(id, matches) {
   if (tab?.id && /^https?:/.test(tab.url || '')) await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
 }
 document.getElementById('enable').onclick = async () => {
-  try { const { origin, id } = await currentSite(); if (!await chrome.permissions.request({ origins: [origin] })) return; await register(id, [origin]); message('Đã bật. Bôi đen từ → Lưu từ, không mở form.'); } catch (e) { message(e.message, true); }
+  try { const { origin, id } = await currentSite(); if (!await chrome.permissions.request({ origins: [origin] })) return; await register(id, [origin]); message('Đã bật. Từ đơn có thể lưu ngay; nhiều từ hoặc dạng biến đổi mở form xem lại.'); } catch (e) { message(e.message, true); }
 };
 document.getElementById('enableAll').onclick = async () => {
   try { const origins = ['http://*/*', 'https://*/*']; if (!await chrome.permissions.request({ origins })) return; await register('all-websites', origins); message('Đã bật cho các website thông thường. Chỉ gửi dữ liệu khi bạn bấm Lưu.'); } catch (e) { message(e.message, true); }

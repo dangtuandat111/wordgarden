@@ -6,7 +6,7 @@ Wordgarden helps an individual learner retain English words found while reading.
 | --- | --- |
 | Library | Create, edit, search, filter, and delete entries; organize folders. |
 | Context | Original sentence, optional translation, notes, tags, links, definition, and display of up to two previously saved extra examples; extra-example editing is temporarily hidden. |
-| Dictionary | Cambridge UI controls temporarily hidden; backend parsing retained for future restoration. |
+| Dictionary | Free Dictionary API with WordNet fallback fills meanings; capture preview cleans formatting, proposes base forms and separates words while preserving lexical phrases. All returned senses and IPA are retained. Cambridge UI stays hidden. |
 | Review | New entries due immediately; remembering advances through 1, 3, 7, 14, 30 day intervals; forgetting schedules tomorrow. |
 | Daily practice | Up to ten due words per local day in persisted fill-in-the-blank sessions; Cambridge-related suggestions temporarily hidden. |
 | Output | Browser print dialog for study sheets/worksheets; CSV and JSON export; JSON import. |

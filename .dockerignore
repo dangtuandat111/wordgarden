@@ -3,5 +3,13 @@ node_modules
 .git
 .env
 .env.local
+.env*
+!.env.example
+.tools
+.agents
+.codex
+logs
+exports
+dumps
 backups
 test-results

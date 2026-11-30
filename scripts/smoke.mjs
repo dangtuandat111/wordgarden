@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 const base = process.env.TEST_URL || 'http://localhost:3080';
-const prefix = `__smoke_${Date.now()}`;
+const prefix = `smoketest${Date.now()}`;
 const created = [];
 let folderId;
 async function request(path, method = 'GET', body, extra = {}) {

@@ -27,7 +27,7 @@
     try {
       const result = await send(captured);
       if (version !== captureVersion) return;
-      save.textContent = result?.ok ? (result.duplicate ? '✓ Đã có từ này' : '✓ Đã lưu') : '↻ Thử lưu lại';
+      save.textContent = result?.requiresReview ? '→ Xem lại thẻ' : result?.ok ? (result.duplicate ? '✓ Đã có từ này' : '✓ Đã lưu') : '↻ Thử lưu lại';
       status.textContent = result?.message || 'Chưa lưu được. Mở extension để kết nối.';
       if (result?.ok) setTimeout(() => { if (version === captureVersion) host.style.display = 'none'; }, 2500);
     } catch { if (version === captureVersion) { status.textContent = 'Hãy tải lại trang sau khi cập nhật extension.'; save.textContent = '↻ Thử lại'; } }
@@ -39,7 +39,7 @@
     const selection = window.getSelection();
     const term = selection?.toString().trim();
     const anchor = selection?.anchorNode?.parentElement;
-    if (!term || term.length > 200 || anchor?.closest('input, textarea, [contenteditable="true"]')) { host.style.display = 'none'; return; }
+    if (!term || anchor?.closest('input, textarea, [contenteditable="true"]')) { host.style.display = 'none'; return; }
     const range = selection.getRangeAt(0).getBoundingClientRect();
     const node = anchor?.closest('p, li, blockquote, h1, h2, h3, td') || anchor;
     const context = node?.textContent?.replace(/\s+/g, ' ').trim() || term;
@@ -67,7 +67,7 @@
           button.disabled = true; button.textContent = 'Đang lưu…';
           try {
             const result = await send({ term, sentence: '', definition, examples });
-            button.textContent = result?.ok ? (result.duplicate ? '✓ Nghĩa này đã có' : '✓ Đã lưu vào Wordgarden') : `Chưa lưu: ${result?.message || 'Mở extension để kết nối.'}`;
+            button.textContent = result?.requiresReview ? '→ Xem lại thẻ trong app' : result?.ok ? (result.duplicate ? '✓ Nghĩa này đã có' : '✓ Đã lưu vào Wordgarden') : `Chưa lưu: ${result?.message || 'Mở extension để kết nối.'}`;
             if (!result?.ok) button.disabled = false;
           } catch { button.textContent = 'Chưa lưu. Tải lại trang rồi thử lại.'; button.disabled = false; }
         };
