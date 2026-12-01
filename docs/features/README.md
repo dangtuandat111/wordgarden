@@ -17,4 +17,7 @@ The index below lists records as they are created. Do not pre-populate it with h
 
 | Feature | Status | Summary |
 | --- | --- | --- |
+| [Capture normalization](capture-normalization/README.md) | released | Unicode cleanup, context-aware base forms and separate word/phrase cards before saving. |
 | [Daily practice](daily-practice/README.md) | verified | Daily sentence practice and optional Cambridge-related words. |
+| [Free dictionary enrichment](free-dictionary-enrichment/README.md) | released | Automatic free definitions, all returned senses and pronunciation. |
+| [Hide unready enrichment](hide-unready-enrichment/README.md) | verified | Temporarily hide Cambridge and additional-example editing while preserving saved content. |

@@ -1,4 +1,6 @@
 (() => {
+  // Restore with the web flag after the feature-record acceptance checks pass.
+  const cambridgeVisible = false;
   if (window.__wordgardenInstalled) return;
   window.__wordgardenInstalled = true;
   const host = document.createElement('div');
@@ -10,7 +12,7 @@
   wrapper.style.flexWrap = 'wrap';
   const save = document.createElement('button'); save.textContent = '＋ Lưu từ';
   const lookup = document.createElement('button'); lookup.textContent = 'Cambridge ↗';
-  wrapper.append(save, lookup); shadow.append(style, wrapper); document.documentElement.append(host);
+  wrapper.append(save); if (cambridgeVisible) wrapper.append(lookup); shadow.append(style, wrapper); document.documentElement.append(host);
   const status = document.createElement('p');
   status.style.cssText = 'margin:0;padding:0 5px;flex-basis:100%;max-width:270px;color:#6c8757;font:11px/1.6 Arial,sans-serif;';
   wrapper.append(status);
@@ -25,7 +27,7 @@
     try {
       const result = await send(captured);
       if (version !== captureVersion) return;
-      save.textContent = result?.ok ? (result.duplicate ? '✓ Đã có từ này' : '✓ Đã lưu') : '↻ Thử lưu lại';
+      save.textContent = result?.requiresReview ? '→ Xem lại thẻ' : result?.ok ? (result.duplicate ? '✓ Đã có từ này' : '✓ Đã lưu') : '↻ Thử lưu lại';
       status.textContent = result?.message || 'Chưa lưu được. Mở extension để kết nối.';
       if (result?.ok) setTimeout(() => { if (version === captureVersion) host.style.display = 'none'; }, 2500);
     } catch { if (version === captureVersion) { status.textContent = 'Hãy tải lại trang sau khi cập nhật extension.'; save.textContent = '↻ Thử lại'; } }
@@ -37,7 +39,7 @@
     const selection = window.getSelection();
     const term = selection?.toString().trim();
     const anchor = selection?.anchorNode?.parentElement;
-    if (!term || term.length > 200 || anchor?.closest('input, textarea, [contenteditable="true"]')) { host.style.display = 'none'; return; }
+    if (!term || anchor?.closest('input, textarea, [contenteditable="true"]')) { host.style.display = 'none'; return; }
     const range = selection.getRangeAt(0).getBoundingClientRect();
     const node = anchor?.closest('p, li, blockquote, h1, h2, h3, td') || anchor;
     const context = node?.textContent?.replace(/\s+/g, ' ').trim() || term;
@@ -49,7 +51,7 @@
     host.style.display = 'block'; host.style.left = `${Math.max(8, Math.min(range.left, innerWidth - 240))}px`; host.style.top = `${Math.min(Math.max(8, range.bottom + 8), innerHeight - 55)}px`;
   });
   document.addEventListener('scroll', () => { host.style.display = 'none'; }, { passive: true });
-  if (location.hostname === 'dictionary.cambridge.org') {
+  if (cambridgeVisible && location.hostname === 'dictionary.cambridge.org') {
     function addButtons() {
       document.querySelectorAll('.def-block').forEach(block => {
         if (block.querySelector('.wordgarden-save-sense')) return;
@@ -65,7 +67,7 @@
           button.disabled = true; button.textContent = 'Đang lưu…';
           try {
             const result = await send({ term, sentence: '', definition, examples });
-            button.textContent = result?.ok ? (result.duplicate ? '✓ Nghĩa này đã có' : '✓ Đã lưu vào Wordgarden') : `Chưa lưu: ${result?.message || 'Mở extension để kết nối.'}`;
+            button.textContent = result?.requiresReview ? '→ Xem lại thẻ trong app' : result?.ok ? (result.duplicate ? '✓ Nghĩa này đã có' : '✓ Đã lưu vào Wordgarden') : `Chưa lưu: ${result?.message || 'Mở extension để kết nối.'}`;
             if (!result?.ok) button.disabled = false;
           } catch { button.textContent = 'Chưa lưu. Tải lại trang rồi thử lại.'; button.disabled = false; }
         };

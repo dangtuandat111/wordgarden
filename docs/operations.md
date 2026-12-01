@@ -26,6 +26,7 @@ Point a separate test app at `wordgarden_restore` to verify records and review d
 | Host dev cannot resolve `db` | Use `localhost:5433` and the isolated dev container in [developer setup](developer-setup.md). |
 | 403 origin error | Match the browser's origin to `AUTH_URL`; send JSON on write requests. |
 | Extension 401/connection error | Start the app, reopen popup, press **Kết nối lại**, then retry last failed capture. |
+| Free dictionary lookup unavailable | The word and context still save. Open details and choose **Bổ sung toàn bộ nghĩa & phiên âm** to retry later; 404 means the provider has no entry and 429 means rate limiting. |
 | Cambridge lookup unavailable | Open the Cambridge page manually and save the word without a definition. |
 | Print dialog missing | Open the app in Chrome/Edge and press **In / Lưu PDF** there. |
 

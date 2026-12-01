@@ -14,15 +14,18 @@ Base URL: `http://localhost:3080` for Docker, `http://localhost:3000` for defaul
 | `POST /api/folders` | `{name,color?}` | Folder, 201 | 400, 409 |
 | `DELETE /api/folders/:id` | JSON header | `{ok:true}`; entries become unfiled | 401, 403 |
 | `POST /api/lookup` | `{term,vietnamese?}` | `{senses,url,status,message}` | 400; lookup unavailable is a successful response |
+| `POST /api/prepare` | Entry input plus `mode?: auto/whole/words` | `{selection,normalized,items,warnings}`; no writes | 400, 403 |
+| `POST /api/entries/batch` | `{entries: EntryInput[]}` (1–30) | `{entries,created,skipped}`, 201; atomic insert, duplicate skip | 400, 403 |
 | `GET /api/entries` | None | Entry array, newest first | 401 |
 | `POST /api/entries` | Entry input | Entry, 201 | 400 invalid/folder; 409 duplicate |
 | `PATCH /api/entries/:id` | Entry input plus `version` | Updated entry | 400, 404, 409 stale/duplicate |
+| `POST /api/entries/:id/enrich` | `{version}` | `{entry,status,message}`; adds all dictionary data, preserves manual text | 400, 403, 404, 409 stale/duplicate |
 | `PATCH /api/entries/:id/review` | `{version,remembered}` | Updated entry | 400, 404, 409 stale |
 | `DELETE /api/entries/:id` | JSON header | `{ok:true}` | 401, 403 |
 | `GET /api/export?format=json\|csv&ids=id1,id2` | `format=csv` optional; `ids` optional | Download; JSON by default | 401 |
 | `POST /api/import` | Wordgarden v1 JSON envelope | `{created,skipped}` | 400, 413, 409/500 |
 
-Entry input is `{term,definition?,folderId?,content}`. `content` fields and limits are defined in the [data model](data-model.md). Main JSON request bodies have a 2 MB cap. `DELETE` handlers accept an empty JSON body from the UI but do not read it.
+Entry input is `{term,definition?,folderId?,content}`. Web create, ordinary edit, and extension save attempt free enrichment when the definition and dictionary result are missing. The saved entry shape is unchanged; successful lookup adds optional `content.dictionary`. Explicit enrich returns `ok`, `existing`, `not-found`, `unavailable`, or `rate-limited`; provider failure returns 200 with the unchanged entry. Successful enrich increments `version` using optimistic concurrency. Creates expose `X-Wordgarden-Enrichment`; extension save includes `enrichment` and a message. Imports never contact the provider. CSV appends full dictionary meanings, all phonetic text, and dictionary JSON (including IPA and attribution). `content` fields and limits are defined in the [data model](data-model.md). Main JSON request bodies have a 2 MB cap. `DELETE` handlers accept an empty JSON body from the UI but do not read it.
 
 ```powershell
 $baseUrl = 'http://localhost:3080'
@@ -45,3 +48,11 @@ These APIs use the existing account/origin/JSON checks. Reset cascades daily ses
 These endpoints require `LOCAL_MODE=true` and a valid `X-Wordgarden-Extension` ID. If `Origin` is sent, it must be `chrome-extension://<same-id>`. `POST /api/extension/connect` requires JSON and returns `{token,folders,...}`. `GET /api/extension/folders` and `POST /api/extension/save` require `Authorization: Bearer <token>`. Save accepts entry input and returns `{id,duplicate,folderReset,message}`; duplicate may return HTTP 200, creation 201. Missing/invalid token returns 401, wrong mode or origin 403, invalid data 400, oversized save 413. Tokens are extension-bound and expire after 30 days. The save body has a 30,000-character limit.
 
 Auth.js owns `/api/auth/*` for Google sign-in and callbacks. The configured callback is `/api/auth/callback/google`; see [operations](operations.md#google-mode-and-network-access). These are library-managed routes, not custom entry APIs.
+
+## Capture preparation
+
+`POST /api/prepare` cleans copied formatting, performs local context-aware morphology analysis and lexical phrase matching, then retrieves each proposed word/phrase's dictionary data. Each item contains a ready-to-edit `input`, observed `surface`, `kind`, an `explanation`, and `warnings`. The original sentence is analyzed locally; only dictionary terms are sent to Free Dictionary API. WordNet supplies a free local meaning fallback and phrase evidence. A preview never creates entries.
+
+Legacy `POST /api/entries` still accepts simple single words/recognized phrases, saving cleaned typography. If splitting or a changed/ambiguous lemma needs review, it returns 422 with `{error,preparation}` and writes nothing. The editor explicitly uses prepare then batch. Batch validates every item/folder before writing, performs dictionary work before one atomic insert, and skips saved dictionary terms (including older Unicode-style variants). Manual distinct meanings retain term+definition duplicate behavior. Editing existing cards cleans typography without unexpectedly splitting them; import restores recorded content.
+
+Extension save returns `{requiresReview:true,folderReset,message}` with no write when a split/base-form review is needed. The updated background worker opens the normal app with `#prepare=1` and capture context; it reports pending review instead of successful save. Simple captures retain direct save. Reload the unpacked extension and reading pages after updating its files. The web/extension selection limit is 200 characters and preparation permits at most 30 tokens; batch shares the 2 MB JSON-body cap.

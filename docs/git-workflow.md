@@ -4,6 +4,14 @@ Use this procedure for the first publication and every later contribution. Run c
 
 This is an operating procedure, not evidence that Git, a remote repository, secret scanning, or CI has been configured. Publishing source does not deploy the application or create a release. GitHub Actions is outside this workflow's current scope.
 
+## Required approval for `main`
+
+Every merge into or push to `main`, including the first publication and any direct push, requires the user's explicit review/approval of the final changes after verification. Permission to implement a change, create a commit, or push a topic branch does not authorize updating `main`. Keep the existing commit-message convention below.
+
+Before requesting approval, complete the content review, applicable development checks, and required secret scans in this workflow. Run Sonar analysis and review tools when configured or available for the project; all required checks must pass and blocking findings must be resolved. If a required check fails or cannot run, stop before merging or pushing to `main` and report the blocker. If Sonar or a review tool is not configured or available, state that explicitly rather than claiming it passed.
+
+For later contributions, push the topic branch and create or update a PR targeting `main` as part of preparing the change for review; do not stop at a local diff or ask for main-branch approval before creating the PR. Send the PR link, the commits to be included, check results (including Sonar and tool review results when applicable), and any remaining non-blocking findings to the user. The user reviews, checks the results, and clicks merge. Agents must not merge the PR or enable auto-merge; tool approval alone does not replace the user's review. If the changes or commits change afterward, rerun affected checks and send the updated PR and results for renewed review. For the first publication or an explicitly requested direct push to `main`, present the final diff and results and wait for explicit approval before pushing. Disabling gates or bypassing this approval rule is not part of this workflow.
+
 ## 1. Prepare the account and tools
 
 Install Git, GitHub CLI, and a Gitleaks version supporting `git` and `stdin`. Obtain Gitleaks from its [official installation instructions](https://github.com/gitleaks/gitleaks#installing). If GitHub CLI is missing on Windows:
@@ -110,7 +118,7 @@ git remote -v
 gh repo view PERSONAL_LOGIN/wordgarden --json nameWithOwner,visibility,url
 ```
 
-Verify the owner, repository name, public visibility, and token-free HTTPS remote URL match the intended destination before uploading source:
+Verify the owner, repository name, public visibility, and token-free HTTPS remote URL match the intended destination. Complete the required checks and obtain the user's approval under **Required approval for `main`** before uploading source:
 
 ```powershell
 git push -u origin main
@@ -123,9 +131,9 @@ The local and remote commit hashes must match. If repository creation succeeds b
 
 ## 7. Publish later changes
 
-Repeat the content review, applicable checks, and staged/history scans for every change. Confirm the personal account and remote before pushing. Push the current topic branch with `git push -u origin HEAD`, then open a pull request targeting `main`. Review the diff and verification evidence before merging. If no CI is configured, record local checks explicitly rather than claiming automated checks passed.
+Repeat the content review, applicable checks, and staged/history scans for every change. Confirm the personal account and remote before pushing. Push the current topic branch with `git push -u origin HEAD` only after confirming it is a topic branch, then open a pull request targeting `main`. Complete the required checks, including Sonar and review tools when configured or available, and present the final diff and verification evidence for the user's explicit review/approval before merging under **Required approval for `main`**. Any direct push to `main` requires the same gates and user approval. If no CI is configured, record local checks explicitly rather than claiming automated checks passed.
 
-After merging, return to `main` with `git switch main` from a clean working tree, run `git pull --ff-only origin main`, and verify the intended change is present on GitHub. Report the repository/PR URL, published commit, review and scan outcomes, and any unresolved limitation. Never attach raw credentials or unredacted scan reports.
+Send the PR link and check results to the user and leave the PR open for the user to review and merge. Do not enable auto-merge. After the user's merge is confirmed, return to `main` with `git switch main` from a clean working tree, run `git pull --ff-only origin main`, and verify the intended change is present on GitHub. Report the repository/PR URL, published commit, review and scan outcomes, and any unresolved limitation. Never attach raw credentials or unredacted scan reports.
 
 Source publication is separate from a [release or deployment](releases/README.md). Do not tag a release, mark a feature released, or update PROD solely because a push or merge succeeded. Keep historical deployment evidence accurate: a newly created source commit does not retroactively identify a previously deployed image.
 

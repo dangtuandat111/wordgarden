@@ -3,8 +3,10 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { currentUser, HttpError } from '@/lib/user';
-import { entrySchema, normalizeTerm, safeUrl } from '@/lib/model';
+import { entrySchema, normalizeTerm, normalizeDictionaryTerm, safeUrl } from '@/lib/model';
 import { createCaptureToken, extensionIdSchema, verifyCaptureToken } from '@/lib/capture-token';
+import { enrichEntry } from '@/lib/dictionary';
+import { prepareCapture, preparationNeedsReview, PreparationError } from '@/lib/capture-preparation';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 type Context = { params: Promise<{ action: string }> };
@@ -35,21 +37,30 @@ async function handle(req: Request, context: Context) {
     if (body.length > 30000) throw new HttpError(413, 'Nội dung quá dài.');
     let parsed: unknown;
     try { parsed = JSON.parse(body); } catch { throw new HttpError(400, 'JSON không hợp lệ.'); }
-    const input = entrySchema.parse(parsed);
+    let input = entrySchema.parse(parsed);
     input.content.sourceUrl = safeUrl(input.content.sourceUrl); input.content.dictionaryUrl = safeUrl(input.content.dictionaryUrl);
-    const normalizedTerm = normalizeTerm(input.term);
-    const existing = await db.entry.findFirst({ where: { userId, normalizedTerm, ...(input.definition ? { definition: input.definition } : {}) } });
-    if (existing) return NextResponse.json({ id: existing.id, duplicate: true, message: 'Từ này đã có trong thư viện.' });
     const folder = input.folderId ? await db.folder.findFirst({ where: { id: input.folderId, userId } }) : null;
     const folderReset = !!input.folderId && !folder;
+    input.folderId = folder?.id || null;
+    const plan = await prepareCapture(input);
+    if (preparationNeedsReview(plan)) return NextResponse.json({ requiresReview: true, folderReset, message: 'Cần xem lại dạng gốc và các thẻ trước khi lưu. Hãy dùng form lưu; chưa lưu từ nào.' });
+    const hasManualDefinition = !!input.definition.trim();
+    input = plan.items[0].input;
+    const normalizedTerm = normalizeTerm(input.term);
+    const existing = (await db.entry.findMany({ where: { userId, ...(hasManualDefinition ? { definition: input.definition } : {}) } }))
+      .find(entry => normalizeDictionaryTerm(entry.term) === normalizeDictionaryTerm(input.term));
+    if (existing) return NextResponse.json({ id: existing.id, duplicate: true, message: 'Từ này đã có trong thư viện.' });
+    const enrichment = await enrichEntry(input, !hasManualDefinition);
+    input = enrichment.input;
     try {
       const entry = await db.entry.create({ data: { ...input, folderId: folder?.id || null, content: input.content as Prisma.InputJsonValue, normalizedTerm, userId } });
-      return NextResponse.json({ id: entry.id, duplicate: false, folderReset, message: folderReset ? 'Đã lưu vào Chưa phân loại (thư mục cũ đã bị xóa).' : 'Đã lưu từ và câu gốc.' }, { status: 201 });
+      return NextResponse.json({ id: entry.id, duplicate: false, folderReset, enrichment: enrichment.result?.status || 'existing', message: (folderReset ? 'Đã lưu vào Chưa phân loại (thư mục cũ đã bị xóa).' : 'Đã lưu từ và câu gốc.') + (enrichment.result ? ` ${enrichment.result.message}` : '') }, { status: 201 });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return NextResponse.json({ duplicate: true, message: 'Từ này đã có trong thư viện.' });
       throw error;
     }
   } catch (error) {
+    if (error instanceof PreparationError) return NextResponse.json({ error: error.message }, { status: 400 });
     if (error instanceof HttpError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error instanceof z.ZodError) return NextResponse.json({ error: 'Thông tin lưu từ hoặc kết nối chưa hợp lệ.' }, { status: 400 });
     console.error('Capture failure', error instanceof Error ? error.name : 'unknown');

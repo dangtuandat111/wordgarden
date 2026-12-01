@@ -17,9 +17,14 @@ export function maskTerm(sentence: string, term: string): string | null {
 export function practiceSentence(term: string, content: unknown) {
   const parsed = contentSchema.safeParse(content);
   if (!parsed.success) return null;
+  const observed = parsed.data.capture && normalizeTerm(parsed.data.capture.base) === normalizeTerm(term) ? parsed.data.capture.surface : '';
   for (const sentence of [parsed.data.sentence, ...parsed.data.examples.map(example => example.en)]) {
-    const prompt = maskTerm(sentence, term);
-    if (prompt) return { sentence, prompt };
+    let prompt = sentence, found = false;
+    for (const form of [term, observed].filter(Boolean)) {
+      const masked = maskTerm(prompt, form);
+      if (masked) { prompt = masked; found = true; }
+    }
+    if (found) return { sentence, prompt };
   }
   return null;
 }
